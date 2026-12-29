@@ -6,7 +6,7 @@
 
 %global upstream_version 0.4.0-rc.1
 %global package_version 0.4.0~rc.1
-%global package_release 1
+%global package_release 2
 %global source_sha512 7BcWrjtTgy/7sFIH6kcutrZfblB0/1Vgp1oWatJLyK49BmOQwqYa0rY/6iZCNTRdSvqupONTTvm+dqVx7sIExg==
 %global base_dir %{_libdir}/deepseek-harness-base
 
@@ -32,6 +32,7 @@ Requires:       dbus-libs
 Requires:       expat
 Requires:       glib2
 Requires:       glibc
+Requires:       grep
 Requires:       gtk3
 Requires:       hicolor-icon-theme
 Requires:       libX11
@@ -160,10 +161,23 @@ sync_user_copy() {
   rm -rf "$old"
 }
 
+complete_linux_purge_swap() {
+  local res="$USER_DIR/resources"
+  local prompt_lib="$res/app/dsh/node_modules/@deepseek-ai/dsh-system-prompt/lib/index.js"
+  if [[ -f "$res/app.asar" \
+     && -f "$res/app/package.json" \
+     && -e "$res/app/runtime" \
+     && -f "${prompt_lib}.dshpurge.bak" ]] \
+     && grep -q '\[dsh-purge\]' "$prompt_lib" 2>/dev/null; then
+    mv -f "$res/app.asar" "$res/app.asar.bak"
+  fi
+}
+
 mkdir -p "$LOCK_DIR"
 (
   flock -x 9
   sync_user_copy
+  complete_linux_purge_swap
 ) 9>"$LOCK_FILE"
 
 if [[ "$SYNC_ONLY" -eq 1 ]]; then
@@ -219,5 +233,8 @@ DESKTOP
 %{_datadir}/icons/hicolor/1024x1024/apps/deepseek-harness.png
 
 %changelog
+* Tue Dec 29 2026 Automation <actions@github.com> - 0.4.0~rc.1-2
+- Auto-complete Linux dsh-purge app.asar swap in launcher after unpack/patch
+
 * Tue Dec 29 2026 Automation <actions@github.com> - 0.4.0~rc.1-1
 - Repackage official DeepSeek Harness Linux x86_64 AppImage 0.4.0-rc.1

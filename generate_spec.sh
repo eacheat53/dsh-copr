@@ -118,7 +118,7 @@ if [[ "$PREV_UPSTREAM" == "$UPSTREAM_VERSION" && "$PREV_URL" == "$ASSET_URL" && 
 else
   TODAY="$(LC_ALL=C date "+%a %b %d %Y")"
   NEW_ENTRY="* ${TODAY} Automation <actions@github.com> - ${RPM_VERSION}-${PKG_RELEASE}
-- Repackage official DeepSeek Harness Linux x86_64 AppImage ${UPSTREAM_VERSION}"
+- ${CHANGELOG_MSG:-Repackage official DeepSeek Harness Linux x86_64 AppImage ${UPSTREAM_VERSION}}"
   if [[ -n "$PREV_CHANGELOG" ]]; then
     CHANGELOG_BLOCK="${NEW_ENTRY}
 
@@ -166,6 +166,7 @@ Requires:       dbus-libs
 Requires:       expat
 Requires:       glib2
 Requires:       glibc
+Requires:       grep
 Requires:       gtk3
 Requires:       hicolor-icon-theme
 Requires:       libX11
@@ -294,10 +295,23 @@ sync_user_copy() {
   rm -rf "$old"
 }
 
+complete_linux_purge_swap() {
+  local res="$USER_DIR/resources"
+  local prompt_lib="$res/app/dsh/node_modules/@deepseek-ai/dsh-system-prompt/lib/index.js"
+  if [[ -f "$res/app.asar" \
+     && -f "$res/app/package.json" \
+     && -e "$res/app/runtime" \
+     && -f "${prompt_lib}.dshpurge.bak" ]] \
+     && grep -q '\[dsh-purge\]' "$prompt_lib" 2>/dev/null; then
+    mv -f "$res/app.asar" "$res/app.asar.bak"
+  fi
+}
+
 mkdir -p "$LOCK_DIR"
 (
   flock -x 9
   sync_user_copy
+  complete_linux_purge_swap
 ) 9>"$LOCK_FILE"
 
 if [[ "$SYNC_ONLY" -eq 1 ]]; then
