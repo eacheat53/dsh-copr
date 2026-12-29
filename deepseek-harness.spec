@@ -6,7 +6,7 @@
 
 %global upstream_version 0.4.0-rc.1
 %global package_version 0.4.0~rc.1
-%global package_release 2
+%global package_release 3
 %global source_sha512 7BcWrjtTgy/7sFIH6kcutrZfblB0/1Vgp1oWatJLyK49BmOQwqYa0rY/6iZCNTRdSvqupONTTvm+dqVx7sIExg==
 %global base_dir %{_libdir}/deepseek-harness-base
 
@@ -21,6 +21,7 @@ Source0:        https://download.deepseek.com/dsh-desk/bin/linux-x64/stable/deep
 
 ExclusiveArch:  x86_64
 AutoReqProv:    no
+BuildRequires:  python3-pillow
 
 Requires:       alsa-lib
 Requires:       at-spi2-core
@@ -209,7 +210,22 @@ LAUNCHER
 chmod 0755 %{buildroot}%{_bindir}/deepseek-harness
 
 install -Dpm0644 squashfs-root/usr/share/icons/hicolor/1024x1024/apps/deepseek-harness.png \
-  %{buildroot}%{_datadir}/icons/hicolor/1024x1024/apps/deepseek-harness.png
+  %{buildroot}%{_datadir}/pixmaps/deepseek-harness.png
+
+python3 - <<'ICONPY'
+import os
+from PIL import Image
+
+src = "squashfs-root/usr/share/icons/hicolor/1024x1024/apps/deepseek-harness.png"
+root = "%{buildroot}%{_datadir}/icons/hicolor"
+img = Image.open(src).convert("RGBA")
+for size in (48, 64, 128, 256, 512):
+    out_dir = os.path.join(root, f"{size}x{size}", "apps")
+    os.makedirs(out_dir, exist_ok=True)
+    img.resize((size, size), Image.Resampling.LANCZOS).save(
+        os.path.join(out_dir, "deepseek-harness.png"), format="PNG", optimize=True
+    )
+ICONPY
 
 install -dm0755 %{buildroot}%{_datadir}/applications
 cat <<'DESKTOP' > %{buildroot}%{_datadir}/applications/deepseek-harness.desktop
@@ -230,9 +246,13 @@ DESKTOP
 %{base_dir}
 %{_bindir}/deepseek-harness
 %{_datadir}/applications/deepseek-harness.desktop
-%{_datadir}/icons/hicolor/1024x1024/apps/deepseek-harness.png
+%{_datadir}/pixmaps/deepseek-harness.png
+%{_datadir}/icons/hicolor/*/apps/deepseek-harness.png
 
 %changelog
+* Tue Dec 29 2026 Automation <actions@github.com> - 0.4.0~rc.1-3
+- Install standard hicolor icon sizes (48-512) and pixmaps icon for KDE/Wayland dock
+
 * Tue Dec 29 2026 Automation <actions@github.com> - 0.4.0~rc.1-2
 - Auto-complete Linux dsh-purge app.asar swap in launcher after unpack/patch
 

@@ -155,6 +155,7 @@ cat <<'SPEC_BODY' >> "$SPEC_FILE"
 
 ExclusiveArch:  x86_64
 AutoReqProv:    no
+BuildRequires:  python3-pillow
 
 Requires:       alsa-lib
 Requires:       at-spi2-core
@@ -343,7 +344,22 @@ LAUNCHER
 chmod 0755 %{buildroot}%{_bindir}/deepseek-harness
 
 install -Dpm0644 squashfs-root/usr/share/icons/hicolor/1024x1024/apps/deepseek-harness.png \
-  %{buildroot}%{_datadir}/icons/hicolor/1024x1024/apps/deepseek-harness.png
+  %{buildroot}%{_datadir}/pixmaps/deepseek-harness.png
+
+python3 - <<'ICONPY'
+import os
+from PIL import Image
+
+src = "squashfs-root/usr/share/icons/hicolor/1024x1024/apps/deepseek-harness.png"
+root = "%{buildroot}%{_datadir}/icons/hicolor"
+img = Image.open(src).convert("RGBA")
+for size in (48, 64, 128, 256, 512):
+    out_dir = os.path.join(root, f"{size}x{size}", "apps")
+    os.makedirs(out_dir, exist_ok=True)
+    img.resize((size, size), Image.Resampling.LANCZOS).save(
+        os.path.join(out_dir, "deepseek-harness.png"), format="PNG", optimize=True
+    )
+ICONPY
 
 install -dm0755 %{buildroot}%{_datadir}/applications
 cat <<'DESKTOP' > %{buildroot}%{_datadir}/applications/deepseek-harness.desktop
@@ -364,7 +380,8 @@ DESKTOP
 %{base_dir}
 %{_bindir}/deepseek-harness
 %{_datadir}/applications/deepseek-harness.desktop
-%{_datadir}/icons/hicolor/1024x1024/apps/deepseek-harness.png
+%{_datadir}/pixmaps/deepseek-harness.png
+%{_datadir}/icons/hicolor/*/apps/deepseek-harness.png
 SPEC_BODY
 
 cat <<EOF >> "$SPEC_FILE"
