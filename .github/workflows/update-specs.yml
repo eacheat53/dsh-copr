@@ -1,0 +1,86 @@
+name: Update Spec & Build COPR
+
+on:
+  schedule:
+    # Run daily at 01:30 UTC (09:30 UTC+8)
+    - cron: "30 1 * * *"
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      force_build:
+        description: "Trigger COPR build even if the same version-release already succeeded"
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  update-and-build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install jq
+        run: sudo apt-get update && sudo apt-get install -y jq
+
+      - name: Generate spec file from official DeepSeek Linux feed
+        run: bash ./generate_spec.sh
+
+      - name: Check for spec changes
+        id: git-check
+        run: |
+          git status --porcelain
+          if [[ -n "$(git status --porcelain deepseek-harness.spec)" ]]; then
+            echo "changes=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit and push updated spec
+        if: steps.git-check.outputs.changes == 'true'
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add deepseek-harness.spec
+          VER="$(awk '/^%global package_version / {print $3; exit}' deepseek-harness.spec)"
+          REL="$(awk '/^%global package_release / {print $3; exit}' deepseek-harness.spec)"
+          git commit -m "chore: update deepseek-harness.spec to ${VER}-${REL}"
+          git push
+
+      - name: Install copr-cli
+        if: steps.git-check.outputs.changes == 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+        run: pip install copr-cli
+
+      - name: Write COPR config
+        if: steps.git-check.outputs.changes == 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+        run: |
+          mkdir -p ~/.config
+          printf '%s\n' "${{ secrets.COPR_CONFIG }}" > ~/.config/copr
+          chmod 600 ~/.config/copr
+
+      - name: Trigger COPR build
+        if: steps.git-check.outputs.changes == 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+        run: |
+          COPR_PROJECT="frugally7417/dsh"
+          HEAD_SHA="$(git rev-parse HEAD)"
+          VER="$(awk '/^%global package_version / {print $3; exit}' deepseek-harness.spec)"
+          REL="$(awk '/^%global package_release / {print $3; exit}' deepseek-harness.spec)"
+          TARGET_VR="${VER}-${REL}"
+          FORCE_BUILD="${{ github.event.inputs.force_build || 'false' }}"
+
+          BUILT_FULL="$(copr-cli get-package "$COPR_PROJECT" --name "deepseek-harness" --with-latest-succeeded-build --output-format json 2>/dev/null | jq -r '.latest_succeeded_build.source_package.version // empty' || true)"
+          BUILT_VR="$(printf '%s' "$BUILT_FULL" | sed -E 's/\.fc[0-9]+$//')"
+
+          if [[ "$FORCE_BUILD" != "true" && "$BUILT_VR" == "$TARGET_VR" ]]; then
+            echo "Package deepseek-harness (${TARGET_VR}) already has a successful build (${BUILT_FULL}), skipping..."
+          else
+            echo "Triggering build for deepseek-harness (${TARGET_VR}, latest built: ${BUILT_FULL:-none})..."
+            copr-cli buildscm "$COPR_PROJECT" \
+              --clone-url "${{ github.server_url }}/${{ github.repository }}" \
+              --commit "$HEAD_SHA" \
+              --spec "deepseek-harness.spec" \
+              --type git \
+              --nowait
+          fi
