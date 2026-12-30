@@ -4,10 +4,10 @@
 %global __arch_install_post %{nil}
 %global _build_id_links none
 
-%global upstream_version 0.4.0-rc.1
-%global package_version 0.4.0~rc.1
-%global package_release 3
-%global source_sha512 7BcWrjtTgy/7sFIH6kcutrZfblB0/1Vgp1oWatJLyK49BmOQwqYa0rY/6iZCNTRdSvqupONTTvm+dqVx7sIExg==
+%global upstream_version 0.4.0-rc.2
+%global package_version 0.4.0~rc.2
+%global package_release 1
+%global source_sha512 F5flwYC15FCMQ5JKpwC0rIMDas52Au9C+iBeHpuIO+fmNIvM4T8dxxYmsdwJcmSxhuhbRaXczb/ZQcXKES6JZw==
 %global base_dir %{_libdir}/deepseek-harness-base
 
 Name:           deepseek-harness
@@ -17,7 +17,7 @@ Summary:        Official DeepSeek Harness desktop application (purge-friendly Co
 
 License:        MIT
 URL:            https://github.com/deepseek-ai/deepseek-harness
-Source0:        https://download.deepseek.com/dsh-desk/bin/linux-x64/stable/deepseek-harness-0.4.0-rc.1-linux-x86_64.AppImage#/%{name}-%{version}-x86_64.AppImage
+Source0:        https://download.deepseek.com/dsh-desk/bin/linux-x64/stable/deepseek-harness-0.4.0-rc.2-linux-x86_64.AppImage#/%{name}-%{version}-x86_64.AppImage
 
 ExclusiveArch:  x86_64
 AutoReqProv:    no
@@ -250,6 +250,9 @@ DESKTOP
 %{_datadir}/icons/hicolor/*/apps/deepseek-harness.png
 
 %changelog
+* Wed Dec 30 2026 Automation <actions@github.com> - 0.4.0~rc.2-1
+- Repackage official DeepSeek Harness Linux x86_64 AppImage 0.4.0-rc.2
+
 * Tue Dec 29 2026 Automation <actions@github.com> - 0.4.0~rc.1-3
 - Install standard hicolor icon sizes (48-512) and pixmaps icon for KDE/Wayland dock
 
